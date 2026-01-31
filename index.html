@@ -1,0 +1,213 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Dream Stream 🌙</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css" rel="stylesheet">
+    <link href="https://fonts.googleapis.com/css2?family=Quicksand:wght@300;400;600&display=swap" rel="stylesheet">
+    <script src="https://cdn.jsdelivr.net/npm/marked/marked.min.js"></script>
+    <style>
+        body {
+            font-family: 'Quicksand', sans-serif;
+            background: linear-gradient(to bottom, #0f172a, #334155, #475569);
+            color: #e2e8f0;
+        }
+
+        .glass-card {
+            background: rgba(255, 255, 255, 0.1);
+            backdrop-filter: blur(12px);
+            border: 1px solid rgba(255, 255, 255, 0.1);
+            box-shadow: 0 8px 32px 0 rgba(0, 0, 0, 0.37);
+        }
+
+        .dream-input:focus {
+            box-shadow: 0 0 15px rgba(167, 139, 250, 0.5);
+        }
+    </style>
+</head>
+
+<body class="min-h-screen flex flex-col items-center p-6 relative overflow-hidden">
+
+    <!-- Ambient Background Elements -->
+    <div
+        class="absolute top-10 left-10 w-32 h-32 bg-purple-500 rounded-full mix-blend-multiply filter blur-3xl opacity-20 animate-pulse">
+    </div>
+    <div class="absolute bottom-10 right-10 w-48 h-48 bg-indigo-500 rounded-full mix-blend-multiply filter blur-3xl opacity-20 animate-pulse"
+        style="animation-delay: 2s"></div>
+
+    <!-- Header -->
+    <header class="w-full max-w-2xl flex justify-between items-center mb-8 z-10">
+        <h1 class="text-3xl font-light tracking-wide text-purple-200">
+            <i class="fa-solid fa-moon text-yellow-100 mr-2"></i>Dream Stream
+        </h1>
+        <button onclick="toggleSettings()" class="text-slate-400 hover:text-white transition">
+            <i class="fa-solid fa-gear text-xl"></i>
+        </button>
+    </header>
+
+    <!-- Main Content -->
+    <main class="w-full max-w-2xl z-10 pb-12">
+
+        <!-- Input Section -->
+        <div class="glass-card rounded-2xl p-8 mb-8">
+            <label class="block text-lg font-light mb-4 text-purple-100">What did you dream about?</label>
+            <textarea id="dreamInput" rows="4"
+                class="w-full bg-slate-800/50 text-white p-4 rounded-xl border border-slate-600 focus:outline-none focus:border-purple-400 dream-input resize-none transition"
+                placeholder="I was flying over a city made of candy..."></textarea>
+
+            <button onclick="interpretDream()" id="interpretBtn"
+                class="w-full mt-6 bg-gradient-to-r from-purple-600 to-indigo-600 hover:from-purple-500 hover:to-indigo-500 text-white font-semibold py-3 rounded-xl shadow-lg transition transform hover:scale-[1.01] flex items-center justify-center gap-2">
+                <span>Interpret Dream</span>
+                <i class="fa-solid fa-wand-sparkles"></i>
+            </button>
+        </div>
+
+        <!-- Loader -->
+        <div id="loader" class="hidden text-center py-8">
+            <div class="inline-block animate-spin text-4xl text-purple-400 mb-2"><i
+                    class="fa-solid fa-circle-notch"></i></div>
+            <p class="text-purple-200 font-light animate-pulse">Consulting the oracle...</p>
+        </div>
+
+        <!-- Results Section -->
+        <div id="results" class="hidden space-y-6">
+
+            <!-- Meaning Card -->
+            <div class="glass-card rounded-2xl p-6 border-l-4 border-purple-400">
+                <h3 class="text-xl font-semibold text-purple-200 mb-3"><i
+                        class="fa-solid fa-eye mr-2"></i>Interpretation</h3>
+                <div id="meaningText" class="text-gray-200 leading-relaxed font-light"></div>
+            </div>
+
+            <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+                <!-- Psychology Card -->
+                <div class="glass-card rounded-2xl p-6 border-l-4 border-indigo-400">
+                    <h3 class="text-lg font-semibold text-indigo-200 mb-3"><i class="fa-solid fa-brain mr-2"></i>Themes
+                    </h3>
+                    <div id="themesText" class="text-sm text-gray-300"></div>
+                </div>
+
+                <!-- Lucky Numbers -->
+                <div
+                    class="glass-card rounded-2xl p-6 border-l-4 border-yellow-400 flex flex-col items-center justify-center text-center">
+                    <h3 class="text-lg font-semibold text-yellow-200 mb-3"><i class="fa-solid fa-clover mr-2"></i>Lucky
+                        Numbers</h3>
+                    <div id="numbersText" class="flex gap-2 text-xl font-bold font-mono text-yellow-100">
+                        <!-- Numbers -->
+                    </div>
+                </div>
+            </div>
+
+        </div>
+
+    </main>
+
+    <!-- Settings Modal -->
+    <div id="settingsModal" class="fixed inset-0 bg-black/80 hidden flex items-center justify-center z-[100]">
+        <div class="bg-slate-800 rounded-2xl p-8 max-w-md w-full m-4 shadow-2xl border border-slate-600">
+            <h2 class="text-xl font-bold mb-4 text-purple-200">Connect to Cosmos (API)</h2>
+            <input type="password" id="apiKeyInput" placeholder="Gemini API Key..."
+                class="w-full p-3 bg-slate-900 border border-slate-700 rounded-xl mb-4 focus:outline-none focus:border-purple-500 text-white">
+            <div class="flex justify-end gap-2">
+                <button onclick="toggleSettings()" class="px-4 py-2 text-slate-400 hover:text-white">Cancel</button>
+                <button onclick="saveApiKey()"
+                    class="px-6 py-2 bg-purple-600 text-white rounded-xl hover:bg-purple-500">Save</button>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        const API_URL = "https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent?key=";
+
+        // Init
+        window.addEventListener('DOMContentLoaded', () => {
+            const key = localStorage.getItem('gemini_api_key');
+            if (!key) document.getElementById('settingsModal').classList.remove('hidden');
+            else document.getElementById('apiKeyInput').value = key;
+        });
+
+        function toggleSettings() {
+            document.getElementById('settingsModal').classList.toggle('hidden');
+        }
+
+        function saveApiKey() {
+            const key = document.getElementById('apiKeyInput').value.trim();
+            if (key) {
+                localStorage.setItem('gemini_api_key', key);
+                toggleSettings();
+            }
+        }
+
+        async function interpretDream() {
+            const dream = document.getElementById('dreamInput').value.trim();
+            const apiKey = localStorage.getItem('gemini_api_key');
+
+            if (!apiKey) return toggleSettings();
+            if (!dream) return alert("Please share a dream first.");
+
+            // UI
+            const loader = document.getElementById('loader');
+            const results = document.getElementById('results');
+            const btn = document.getElementById('interpretBtn');
+
+            loader.classList.remove('hidden');
+            results.classList.add('hidden');
+            btn.disabled = true;
+            btn.classList.add('opacity-50');
+
+            try {
+                const prompt = `Act as a mystical dream interpreter. Analyze this dream: "${dream}".
+                Return STRICT valid JSON only:
+                {
+                    "interpretation": "A 2-3 sentence spiritual/symbolic meaning.",
+                    "psychological_themes": "Short list of potential subconscious feelings (e.g. Anxiety about work, Desire for freedom).",
+                    "lucky_numbers": [3, 7, 21, 5] (Array of 4 random integer numbers relevant to the meaning)
+                }
+                Do not use markdown code blocks.`;
+
+                const response = await fetch(`${API_URL}${apiKey}`, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ contents: [{ parts: [{ text: prompt }] }] })
+                });
+
+                const data = await response.json();
+                if (data.error) throw new Error(data.error.message);
+
+                let text = data.candidates[0].content.parts[0].text;
+                text = text.replace(/```json/g, '').replace(/```/g, '').trim();
+
+                let result;
+                try {
+                    result = JSON.parse(text);
+                } catch (e) {
+                    const match = text.match(/\{.*\}/s);
+                    if (match) result = JSON.parse(match[0]);
+                    else throw new Error("The oracle is silent (JSON Error).");
+                }
+
+                // Render
+                document.getElementById('meaningText').textContent = result.interpretation;
+                document.getElementById('themesText').textContent = result.psychological_themes;
+
+                const numsDiv = document.getElementById('numbersText');
+                numsDiv.innerHTML = result.lucky_numbers.map(n => `<span class="bg-yellow-400/20 px-3 py-1 rounded text-yellow-200">${n}</span>`).join('');
+
+                results.classList.remove('hidden');
+
+            } catch (e) {
+                console.error(e);
+                alert("Interpretation failed: " + e.message);
+            } finally {
+                loader.classList.add('hidden');
+                btn.disabled = false;
+                btn.classList.remove('opacity-50');
+            }
+        }
+    </script>
+</body>
+
+</html>
